@@ -26,7 +26,10 @@ class CreateNewsUseCase:
             author_id=user.user_id,
             status=self.catalogs.initial_status(),
         )
+        news.template = refs["template"]
         news.replace_links(refs["scopes"], refs["people"], refs["tags"])
+        news.replace_categories(refs["categories"])
+        news.replace_media(refs["media"])
         news.ensure_valid_window()
         self.news.add(news)
         self.news.add_history(NewsHistory(news_id=news.id, actor_id=user.user_id, action="create",

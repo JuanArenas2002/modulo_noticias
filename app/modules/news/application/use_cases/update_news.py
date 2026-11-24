@@ -19,6 +19,9 @@ def current_state(n: News) -> dict:
         "slug": n.slug,
         "relevance_level": n.relevance_level.code,
         "tags": [t.tag for t in n.tags],
+        "category_ids": n.category_ids,
+        "template_id": n.template.id if n.template else None,
+        "media": [{"kind": m.kind, "url": m.url, "title": m.title, "caption": m.caption} for m in n.media],
         "scopes": [{"scope_type": s.scope_type.code, "scope_id": s.scope_id} for s in n.scopes],
         "people": [{"person_type": p.person_type.code, "orcid": p.orcid,
                     "relationship_type": p.relationship_type.code} for p in n.people],
@@ -46,6 +49,9 @@ class UpdateNewsUseCase:
             setattr(n, f, getattr(dto, f))
         n.relevance_level = refs["relevance_level"]
         n.replace_links(refs["scopes"], refs["people"], refs["tags"])
+        n.replace_categories(refs["categories"])
+        n.replace_media(refs["media"])
+        n.template = refs["template"]
         if changes.get("slug"):
             n.slug = unique_slug(changes["slug"], lambda s: self.news.slug_exists(s, n.id))
         n.updated_at = now()

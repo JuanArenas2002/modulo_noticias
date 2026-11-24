@@ -5,6 +5,7 @@ Anti-escalamiento en todo punto donde se otorga poder:
 - crear un rol o agregarle permisos: tener cada permiso agregado con alcance institucional.
 Anti-bloqueo: nunca queda la plataforma sin alguien con permissions.manage institucional.
 """
+from __future__ import annotations
 from app.modules.iam.application.dto.admin_dto import (AssignRoleDTO, AuditFilterDTO, PermissionCreateDTO,
                                                        PermissionFilterDTO, PermissionUpdateDTO, RoleCreateDTO,
                                                        RoleFilterDTO, RoleUpdateDTO)

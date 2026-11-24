@@ -64,6 +64,10 @@ def test_upgrade_from_previous_version_keeps_data():
         with engine.connect() as c:
             assert c.exec_driver_sql("PRAGMA foreign_key_check").fetchall() == []
     assert rejects("UPDATE news SET author_id = 999999 WHERE slug = 'mig-t'")   # la FK nueva está activa
+    # la migración 0011 copió la categoría principal y asignó la plantilla por defecto
+    assert scalar("SELECT count(*) FROM news_category_links l JOIN news n ON n.id = l.news_id WHERE n.slug = 'mig-t'") == 1
+    assert scalar("SELECT t.is_default FROM news n JOIN news_templates t ON t.id = n.template_id WHERE n.slug = 'mig-t'")
+    run("DELETE FROM news_category_links WHERE news_id = (SELECT id FROM news WHERE slug = 'mig-t')")
     run("DELETE FROM news WHERE slug = 'mig-t'")
 
 

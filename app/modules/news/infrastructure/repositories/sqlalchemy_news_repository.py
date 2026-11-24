@@ -1,10 +1,12 @@
+from __future__ import annotations
+
 from datetime import datetime, timedelta
 
 from sqlalchemy import and_, exists, false, or_, select, tuple_
 from sqlalchemy.orm import Session
 
 from app.modules.news.domain.entities.catalogs import NewsStatus
-from app.modules.news.domain.entities.news import News, NewsHistory, NewsPerson, NewsScope, NewsTag
+from app.modules.news.domain.entities.news import News, NewsCategoryLink, NewsHistory, NewsPerson, NewsScope, NewsTag
 from app.modules.news.domain.repositories.news_repository import NewsQuery
 
 
@@ -48,7 +50,9 @@ class SqlAlchemyNewsRepository:
                 tuple_(NewsScope.scope_type_id, NewsScope.scope_id).in_(sorted(q.visible_scopes)))
                 if q.visible_scopes else false())
 
-        equals = {News.category_id: q.category_id, News.relevance_level_id: q.relevance_level_id,
+        if q.category_id is not None:
+            stmt = stmt.where(News.categories.any(NewsCategoryLink.category_id == q.category_id))
+        equals = {News.relevance_level_id: q.relevance_level_id,
                   News.is_featured: q.featured}
         stmt = stmt.where(*(col == v for col, v in equals.items() if v is not None))
         if q.tag:

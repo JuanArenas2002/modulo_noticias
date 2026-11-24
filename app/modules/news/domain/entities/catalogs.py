@@ -1,6 +1,8 @@
 """Catálogos: todo valor "tipo enum" vive en su propia tabla. Agregar un valor = insertar una fila."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import datetime
 
+from app.shared.clock import now
 from app.modules.organization.domain.entities.organization import OrgUnitType as ScopeType  # noqa: F401  (tipo compartido)
 
 
@@ -53,3 +55,23 @@ class RelationshipType:
 class Category:
     id: int | None = None
     name: str
+
+
+LAYOUTS = ("split", "hero", "overlay", "compact", "text")
+IMAGE_SIZES = ("small", "medium", "large", "full")
+IMAGE_RATIOS = ("16:9", "4:3", "3:2", "1:1", "21:9")
+TITLE_SIZES = ("md", "lg", "xl")
+
+
+@dataclass(kw_only=True, eq=False)
+class NewsTemplate:
+    """Cómo se presenta el encabezado de una noticia. El frontend interpreta estos valores (no hay CSS guardado)."""
+    id: int | None = None
+    name: str
+    layout: str = "split"        # split: texto e imagen lado a lado; hero: imagen grande arriba; overlay: título
+    image_size: str = "medium"   # sobre la imagen; compact: imagen pequeña; text: sin imagen en el encabezado
+    image_ratio: str = "4:3"
+    title_size: str = "lg"
+    is_default: bool = False
+    created_at: datetime = field(default_factory=now)
+    updated_at: datetime = field(default_factory=now)

@@ -1,13 +1,17 @@
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from app.modules.news.domain.entities.catalogs import NewsStatus, PersonType, RelationshipType, RelevanceLevel, ScopeType
+from app.modules.news.domain.entities.catalogs import (Category, NewsStatus, NewsTemplate, PersonType,
+                                                       RelationshipType, RelevanceLevel, ScopeType)
 from app.shared.clock import as_utc, now
 from app.shared.exceptions import ConflictError, InvalidDataError
 
 UPDATE, CURATE = "news.update", "news.curate"  # permisos IAM que usa la edición
 # Campos que se pueden curar (news.curate) aunque la noticia ya no sea editable (revisada/publicada).
-FREE_FIELDS = frozenset({"priority", "is_featured", "is_pinned", "relevance_level", "end_at", "tags", "scopes", "people"})
+# La presentación (plantilla) y las categorías adicionales también: no alteran el contenido revisado.
+FREE_FIELDS = frozenset({"priority", "is_featured", "is_pinned", "relevance_level", "end_at", "tags", "scopes", "people",
+                         "category_ids", "template_id"})
+MAX_CATEGORIES, MAX_MEDIA = 5, 30
 
 
 @dataclass(kw_only=True, eq=False)
@@ -35,6 +39,33 @@ class NewsPerson:
     @property
     def key(self):
         return self.person_type.id, self.orcid, self.relationship_type.id
+
+
+@dataclass(kw_only=True, eq=False)
+class NewsCategoryLink:
+    category: Category
+    position: int = 0
+
+    @property
+    def key(self):
+        return self.category.id
+
+
+@dataclass(kw_only=True, eq=False)
+class NewsMedia:
+    """Imagen subida, video (enlace a YouTube, Vimeo, redes…) o enlace relacionado."""
+    id: int | None = None
+    kind: str                    # image | video | link
+    url: str
+    title: str | None = None
+    caption: str | None = None
+    provider: str | None = None
+    position: int = 0
+    created_at: datetime = field(default_factory=now)
+
+    @property
+    def key(self):
+        return self.kind, self.url
 
 
 @dataclass(kw_only=True, eq=False)
@@ -83,7 +114,11 @@ class News:
     updated_at: datetime = field(default_factory=now)
     # Estado
     status: NewsStatus
+    # Presentación
+    template: NewsTemplate | None = None
     # Vínculos opcionales (0..n)
+    categories: list[NewsCategoryLink] = field(default_factory=list)
+    media: list[NewsMedia] = field(default_factory=list)
     scopes: list[NewsScope] = field(default_factory=list)
     people: list[NewsPerson] = field(default_factory=list)
     tags: list[NewsTag] = field(default_factory=list)
@@ -109,6 +144,28 @@ class News:
         self.scopes = _merge(self.scopes, scopes)
         self.people = _merge(self.people, people)
         self.tags = _merge(self.tags, tags)
+
+
+    def replace_categories(self, categories: list[Category]) -> None:
+        """La principal (category_id) va primero; luego las adicionales en el orden dado, sin repetir."""
+        ordered = {self.category_id: None} | {c.id: None for c in categories}
+        by_id = {c.id: c for c in categories}
+        links = [NewsCategoryLink(category=by_id[cid], position=i) for i, cid in enumerate(ordered) if cid in by_id]
+        self.categories = _merge(self.categories, links)
+        for i, link in enumerate(self.categories):
+            link.position = i
+
+    def replace_media(self, media: list[NewsMedia]) -> None:
+        """Reemplaza la galería conservando las filas existentes (mismo tipo y URL) y actualizando título y orden."""
+        incoming = {m.key: m for m in media}
+        self.media = _merge(self.media, list(incoming.values()))
+        for i, m in enumerate(self.media):
+            src = incoming[m.key]
+            m.title, m.caption, m.provider, m.position = src.title, src.caption, src.provider, i
+
+    @property
+    def category_ids(self) -> list[int]:
+        return [link.category.id for link in sorted(self.categories, key=lambda x: x.position)]
 
 
 def _merge(current: list, incoming: list) -> list:

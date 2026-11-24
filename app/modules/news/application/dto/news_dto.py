@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -23,6 +24,38 @@ class PersonDTO(BaseModel, frozen=True):
     relationship_type: str = Field(examples=["protagonist"])
 
 
+class MediaDTO(BaseModel, frozen=True):
+    kind: Literal["image", "video", "link"]
+    url: str = Field(min_length=1, max_length=1000,
+                     description="image: ruta /media/news/… (subida); video/link: URL http(s)")
+    title: str | None = Field(None, max_length=250)
+    caption: str | None = Field(None, max_length=500)
+
+
+TemplateLayout = Literal["split", "hero", "overlay", "compact", "text"]
+ImageSize = Literal["small", "medium", "large", "full"]
+ImageRatio = Literal["16:9", "4:3", "3:2", "1:1", "21:9"]
+TitleSize = Literal["md", "lg", "xl"]
+
+
+class TemplateCreateDTO(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+    layout: TemplateLayout = "split"
+    image_size: ImageSize = "medium"
+    image_ratio: ImageRatio = "4:3"
+    title_size: TitleSize = "lg"
+    is_default: bool = False
+
+
+class TemplateUpdateDTO(BaseModel):
+    name: str | None = Field(None, min_length=2, max_length=100)
+    layout: TemplateLayout | None = None
+    image_size: ImageSize | None = None
+    image_ratio: ImageRatio | None = None
+    title_size: TitleSize | None = None
+    is_default: bool | None = None
+
+
 class NewsCreateDTO(BaseModel):
     title: str = Field(min_length=3, max_length=250)
     slug: str | None = Field(None, max_length=250)
@@ -30,7 +63,10 @@ class NewsCreateDTO(BaseModel):
     content: str = Field(min_length=1, description="HTML; se sanitiza")
     image_url: str | None = Field(None, max_length=500)
     image_caption: str | None = None
-    category_id: int
+    category_id: int = Field(description="Categoría principal")
+    category_ids: list[int] = Field([], max_length=5, description="Categorías adicionales (la principal se agrega sola)")
+    template_id: int | None = Field(None, description="Plantilla de presentación; vacío = la plantilla por defecto")
+    media: list[MediaDTO] = Field([], max_length=30, description="Galería: imágenes, videos y enlaces, en orden")
     relevance_level: str = "medium"
     priority: int = 0
     is_featured: bool = False
@@ -73,6 +109,9 @@ class NewsUpdateDTO(BaseModel):
     image_url: str | None = None
     image_caption: str | None = None
     category_id: int | None = None
+    category_ids: list[int] | None = None
+    template_id: int | None = None
+    media: list[MediaDTO] | None = None
     relevance_level: str | None = None
     priority: int | None = None
     is_featured: bool | None = None

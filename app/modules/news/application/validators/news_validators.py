@@ -4,7 +4,8 @@ from datetime import datetime
 import nh3
 
 from app.modules.news.domain.entities.catalogs import PersonType, RelationshipType, RelevanceLevel, ScopeType
-from app.modules.news.domain.entities.news import NewsPerson, NewsScope, NewsTag
+from app.modules.news.domain.entities.news import MAX_CATEGORIES, NewsMedia, NewsPerson, NewsScope, NewsTag
+from app.modules.news.domain.services.media_service import check_media_url, provider_of
 from app.modules.news.domain.repositories.catalog_repository import CatalogRepository
 from app.shared.clock import as_utc
 from app.shared.exceptions import InvalidDataError
@@ -37,8 +38,17 @@ def ensure_reference(catalogs: CatalogRepository, kind, ref_id: int) -> None:
 
 def resolve_references(dto, catalogs: CatalogRepository) -> dict:
     """Convierte códigos del DTO en entidades de catálogo y vínculos de dominio."""
-    if not catalogs.category_exists(dto.category_id):
-        raise InvalidDataError(f"category_id {dto.category_id} no existe")
+    wanted = list(dict.fromkeys([dto.category_id, *dto.category_ids]))
+    if len(wanted) > MAX_CATEGORIES:
+        raise InvalidDataError(f"Máximo {MAX_CATEGORIES} categorías por noticia")
+    categories = catalogs.categories(wanted)
+    if missing := set(wanted) - {c.id for c in categories}:
+        raise InvalidDataError(f"category_id {sorted(missing)[0]} no existe")
+    template = catalogs.template(dto.template_id) if dto.template_id else catalogs.default_template()
+    if dto.template_id and template is None:
+        raise InvalidDataError(f"template_id {dto.template_id} no existe")
+    media = [NewsMedia(kind=m.kind, url=(url := check_media_url(m.kind, m.url)), title=m.title, caption=m.caption,
+                       provider=provider_of(url) if m.kind != "image" else None) for m in dto.media]
     scopes = []
     for s in dto.scopes:
         scope_type = resolve_code(catalogs, ScopeType, s.scope_type)
@@ -54,4 +64,7 @@ def resolve_references(dto, catalogs: CatalogRepository) -> dict:
         "scopes": scopes,
         "people": people,
         "tags": [NewsTag(tag=t) for t in dto.tags],
+        "categories": categories,
+        "template": template,
+        "media": media,
     }

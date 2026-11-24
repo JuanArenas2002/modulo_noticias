@@ -145,13 +145,13 @@ def test_upgrade_over_previous_schema_version_keeps_data(pg):
 
 def test_full_downgrade_is_reversible(pg):
     with pg.begin() as c:
-        c.exec_driver_sql("DELETE FROM news; DELETE FROM news_categories; DELETE FROM user_role_assignments; "
+        c.exec_driver_sql("DELETE FROM news_category_links; DELETE FROM news_media; DELETE FROM news; DELETE FROM news_categories; DELETE FROM user_role_assignments; "
                           "DELETE FROM users; TRUNCATE audit_logs")
     migrate(pg, "base", down=True)
     assert scalar(pg, "SELECT count(*) FROM information_schema.tables WHERE table_schema = :s "
                       "AND table_name != 'alembic_version'", s=SCHEMA) == 0
     migrate(pg, "head")
-    assert scalar(pg, "SELECT count(*) FROM permissions") == 24  # 0007: news.analytics; 0008: privacy.manage
+    assert scalar(pg, "SELECT count(*) FROM permissions") == 25  # 0007: news.analytics; 0008: privacy.manage; 0011: news.manage_templates
 
 
 def test_integration_and_security_suites_pass_on_postgres(pg):

@@ -59,6 +59,19 @@ news_categories = Table(
     Column("name", String(100), nullable=False, unique=True),
 )
 
+# Plantillas de presentación del encabezado (las administra quien tiene news.manage_templates).
+news_templates = Table(
+    "news_templates", metadata, _id(),
+    Column("name", String(100), nullable=False, unique=True),
+    Column("layout", String(20), nullable=False),        # split | hero | overlay | compact | text
+    Column("image_size", String(20), nullable=False),    # small | medium | large | full
+    Column("image_ratio", String(10), nullable=False),   # 16:9 | 4:3 | 3:2 | 1:1 | 21:9
+    Column("title_size", String(10), nullable=False),    # md | lg | xl
+    Column("is_default", Boolean, nullable=False, default=False),
+    Column("created_at", Ts, nullable=False),
+    Column("updated_at", Ts, nullable=False),
+)
+
 # ---------- noticia ----------
 news = Table(
     "news", metadata, _id(),
@@ -80,6 +93,7 @@ news = Table(
     Column("created_at", Ts, nullable=False),
     Column("updated_at", Ts, nullable=False),
     Column("status_id", ForeignKey("news_statuses.id"), nullable=False, index=True),
+    Column("template_id", ForeignKey("news_templates.id", name="fk_news_template")),
     CheckConstraint("end_at IS NULL OR start_at IS NULL OR end_at >= start_at", name="ck_news_vigencia"),
 )
 
@@ -101,6 +115,28 @@ news_people = Table(
     Column("relationship_type_id", ForeignKey("news_relationship_types.id"), nullable=False),
     Column("created_at", Ts, nullable=False),
     UniqueConstraint("news_id", "person_type_id", "orcid", "relationship_type_id"),
+)
+
+# Categorías de la noticia (la principal, news.category_id, también está aquí).
+news_category_links = Table(
+    "news_category_links", metadata,
+    Column("news_id", ForeignKey("news.id"), primary_key=True),
+    Column("category_id", ForeignKey("news_categories.id"), primary_key=True, index=True),
+    Column("position", Integer, nullable=False, default=0),
+)
+
+# Galería: imágenes subidas (/media/news/...), videos por enlace y enlaces relacionados, en orden.
+news_media = Table(
+    "news_media", metadata, _id(),
+    Column("news_id", ForeignKey("news.id"), nullable=False, index=True),
+    Column("kind", String(10), nullable=False),          # image | video | link
+    Column("url", String(1000), nullable=False),
+    Column("title", String(250)),
+    Column("caption", Text),
+    Column("provider", String(20)),                      # youtube, vimeo, facebook… (se deduce del enlace)
+    Column("position", Integer, nullable=False, default=0),
+    Column("created_at", Ts, nullable=False),
+    UniqueConstraint("news_id", "kind", "url"),
 )
 
 news_tags = Table(
