@@ -1,0 +1,73 @@
+erDiagram
+    news ||--o{ news_analytics_views : "lecturas (CASCADE)"
+    news ||--o{ news_analytics_shares : "compartidos (CASCADE)"
+    users |o--o{ privacy_policies : "creada por"
+    users |o--o{ privacy_consents : "usuario con sesión (opcional)"
+    news_analytics_views {
+        bigint id PK
+        int news_id FK
+        varchar session_id
+        varchar visitor_hash
+        date day
+        timestamptz viewed_at
+        timestamptz last_seen_at
+        int active_seconds
+        varchar source
+        varchar referrer_host
+        varchar device
+        varchar browser
+        varchar os
+        boolean is_entry
+        int from_news_id
+    }
+    news_analytics_shares {
+        bigint id PK
+        int news_id FK
+        varchar session_id
+        varchar channel
+        date day
+        timestamptz at
+    }
+    privacy_policies {
+        int id PK
+        varchar kind
+        int version UK
+        varchar title
+        text summary
+        text content
+        timestamptz effective_at
+        boolean requires_reconsent
+        timestamptz created_at
+        bigint created_by FK
+        timestamptz updated_at
+    }
+    privacy_cookie_categories {
+        int id PK
+        varchar code UK
+        varchar name
+        text description
+        text purpose
+        json technologies
+        text retention
+        boolean is_required
+        boolean is_available
+        int sort
+        timestamptz updated_at
+    }
+    privacy_consents {
+        bigint id PK
+        varchar subject_id
+        bigint user_id FK
+        int policy_version
+        json categories
+        varchar method
+        varchar status
+        timestamptz decided_at
+        timestamptz expires_at
+    }
+    news {
+        int id PK
+    }
+    users {
+        bigint id PK
+    }

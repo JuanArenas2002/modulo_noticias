@@ -1,0 +1,19 @@
+flowchart LR
+    FE["Frontend CRIS-UNISIMON<br/>(otro repositorio)"] -->|"HTTP JSON + cookies + X-CSRF-Token"| API
+    subgraph API["FastAPI app.main:app (88 endpoints)"]
+        direction TB
+        R["Routers (presentation)"] --> UC["Casos de uso (application)"]
+        UC --> DOM["Dominio: entidades, servicios, repositorios abstractos"]
+        UC --> INF["Infraestructura: repositorios SQLAlchemy, mappers"]
+        M1["iam"] --- R
+        M2["news"] --- R
+        M3["organization"] --- R
+        M4["analytics"] --- R
+        M5["privacy"] --- R
+    end
+    INF --> DB[("SQLite (news.db por defecto)<br/>o PostgreSQL vía DATABASE_URL")]
+    INF --> FS[["Disco local MEDIA_DIR<br/>(imágenes y variantes WebP)"]]
+    API -->|"OIDC + PKCE, timeout 15 s"| ENTRA["Microsoft Entra ID"]
+    API -->|"GET faculty, center, program, timeout 20 s"| METRIK["API Metri-K"]
+    API -->|"SMTP STARTTLS, timeout 15 s (segundo plano)"| SMTP["Servidor SMTP"]
+    ALEMBIC["alembic upgrade head<br/>(paso manual)"] --> DB

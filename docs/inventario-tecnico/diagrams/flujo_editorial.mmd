@@ -1,0 +1,14 @@
+stateDiagram-v2
+    [*] --> draft : create (news.create)
+    draft --> in_review : submit (news.submit)
+    rejected --> in_review : submit (news.submit)
+    in_review --> approved : approve (news.approve)
+    in_review --> rejected : reject (news.review, con motivo)
+    approved --> published : publish (news.publish)
+    approved --> scheduled : schedule (news.publish)
+    draft --> archived : archive (news.archive)
+    in_review --> archived : archive
+    approved --> archived : archive
+    rejected --> archived : archive
+    scheduled --> archived : archive
+    published --> archived : archive

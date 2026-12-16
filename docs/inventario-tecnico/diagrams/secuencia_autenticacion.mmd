@@ -1,0 +1,29 @@
+sequenceDiagram
+    autonumber
+    actor U as Usuario
+    participant FE as Frontend
+    participant API as API (auth_routes)
+    participant DB as Base de datos
+    participant EN as Microsoft Entra ID
+    Note over U,API: Opción A: contraseña
+    U->>FE: correo y contraseña
+    FE->>API: POST /api/auth/login
+    API->>DB: cuenta intentos por IP y por correo (hash)
+    API->>API: verifica Argon2id y bloqueo (5 fallos, 15 min)
+    API->>DB: crea auth_sessions (solo hash SHA-256 del token)
+    API-->>FE: 200 {user, csrf_token} + cookies de sesión y CSRF
+    FE->>API: peticiones con cookie + X-CSRF-Token (métodos no seguros)
+    FE->>API: POST /api/auth/refresh (rota token, detecta reutilización)
+    Note over U,EN: Opción B: Microsoft Entra ID
+    U->>FE: Iniciar con Microsoft
+    FE->>API: GET /api/auth/microsoft/login
+    API-->>U: 302 a Entra (código + PKCE) + cookie oidc_flow firmada
+    U->>EN: autentica
+    EN-->>API: GET /api/auth/microsoft/callback?code&state
+    API->>EN: intercambia código y valida id_token (RS256, JWKS, nonce)
+    API->>DB: resuelve identidad por (proveedor, tid, oid) y crea sesión
+    API-->>U: 302 al frontend (éxito o error genérico)
+    U->>FE: Cerrar sesión
+    FE->>API: POST /api/auth/logout (+ X-CSRF-Token)
+    API->>DB: revoca la sesión
+    API-->>FE: 200 {federated_logout_url si aplica}

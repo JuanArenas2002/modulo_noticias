@@ -1,0 +1,132 @@
+erDiagram
+    news_statuses ||--o{ news : "estado"
+    news_statuses ||--o{ news_status_transitions : "origen y destino"
+    news_relevance_levels ||--o{ news : "relevancia"
+    news_categories ||--o{ news : "categoría principal"
+    news_templates |o--o{ news : "plantilla (NULL = predeterminada)"
+    news ||--o{ news_scopes : "alcance"
+    news ||--o{ news_people : "personas por ORCID"
+    news_person_types ||--o{ news_people : "tipo"
+    news_relationship_types ||--o{ news_people : "relación"
+    news ||--o{ news_category_links : "categorías adicionales"
+    news_categories ||--o{ news_category_links : "categoría"
+    news ||--o{ news_media : "galería"
+    news ||--o{ news_tags : "etiquetas"
+    news ||--o{ news_history : "historial"
+    news_statuses ||--o{ news_history : "estado origen y destino"
+    news_statuses {
+        int id PK
+        varchar code UK
+        varchar name
+        boolean is_initial
+        boolean is_public
+        boolean is_editable
+        boolean is_archived
+    }
+    news_status_transitions {
+        int id PK
+        varchar action
+        int from_status_id FK
+        int to_status_id FK
+        varchar required_permission FK
+        boolean requires_reason
+    }
+    news_relevance_levels {
+        int id PK
+        varchar code UK
+        varchar name
+        int weight
+    }
+    news_person_types {
+        int id PK
+        varchar code UK
+        varchar name
+        varchar source_table
+    }
+    news_relationship_types {
+        int id PK
+        varchar code UK
+        varchar name
+    }
+    news_categories {
+        int id PK
+        varchar name UK
+    }
+    news_templates {
+        int id PK
+        varchar name UK
+        varchar layout
+        varchar image_size
+        varchar image_ratio
+        varchar title_size
+        boolean is_default
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    news {
+        int id PK
+        varchar title
+        varchar slug UK
+        text summary
+        text content
+        varchar image_url
+        text image_caption
+        int category_id FK
+        bigint author_id FK
+        int relevance_level_id FK
+        int priority
+        boolean is_featured
+        boolean is_pinned
+        timestamptz start_at
+        timestamptz end_at
+        timestamptz published_at
+        timestamptz created_at
+        timestamptz updated_at
+        int status_id FK
+        int template_id FK
+    }
+    news_scopes {
+        int id PK
+        int news_id FK
+        int scope_type_id FK
+        bigint scope_id
+        timestamptz created_at
+    }
+    news_people {
+        int id PK
+        int news_id FK
+        int person_type_id FK
+        varchar orcid
+        int relationship_type_id FK
+        timestamptz created_at
+    }
+    news_category_links {
+        int news_id PK, FK
+        int category_id PK, FK
+        int position
+    }
+    news_media {
+        int id PK
+        int news_id FK
+        varchar kind
+        varchar url
+        varchar title
+        text caption
+        varchar provider
+        int position
+        timestamptz created_at
+    }
+    news_tags {
+        int news_id PK, FK
+        varchar tag PK
+    }
+    news_history {
+        int id PK
+        int news_id FK
+        bigint actor_id FK
+        varchar action
+        int from_status_id FK
+        int to_status_id FK
+        text reason
+        timestamptz at
+    }

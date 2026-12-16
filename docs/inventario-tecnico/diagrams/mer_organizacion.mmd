@@ -1,0 +1,39 @@
+erDiagram
+    org_unit_types |o--o{ org_unit_types : "jerarquía (parent_type_id)"
+    faculties ||--o{ academic_programs : "programas"
+    org_unit_types {
+        int id PK
+        varchar code UK
+        varchar name
+        varchar source_table
+        int parent_type_id FK
+        varchar parent_column
+        boolean is_institutional
+    }
+    faculties {
+        int id PK
+        varchar name
+        boolean is_active
+        timestamptz synced_at
+    }
+    research_centers {
+        int id PK
+        varchar code
+        varchar name
+        varchar acronym
+        boolean is_active
+        date date_created
+        date date_closed
+        timestamptz synced_at
+    }
+    academic_programs {
+        int id PK
+        varchar name
+        int faculty_id FK
+        varchar code_snies
+        varchar level_academic
+        varchar level_education
+        varchar modality
+        boolean is_active
+        timestamptz synced_at
+    }

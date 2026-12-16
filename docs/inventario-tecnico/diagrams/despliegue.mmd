@@ -1,0 +1,15 @@
+flowchart TB
+    subgraph DEV["Desarrollo: equipo local del responsable (inf, sin despliegue documentado)"]
+        VENV[".venv Python 3.15.2"] --> UV["uvicorn app.main:app"]
+        UV --> SQ[("news.db SQLite local<br/>(desactualizado)")]
+        UV --> MED[["data/media (vacía)"]]
+        ENVF[".env local no versionado"] -.-> UV
+    end
+    subgraph PRU["Pruebas: PENDIENTE DE VALIDACIÓN"]
+        P1["Sin evidencia de ambiente.<br/>Las pruebas automáticas usan SQLite temporal;<br/>soporte PostgreSQL con TEST_DATABASE_URL"]
+    end
+    subgraph PRO["Producción: PENDIENTE DE VALIDACIÓN"]
+        P2["Sin Dockerfile, CI ni guía de despliegue.<br/>El código exige ENVIRONMENT=production con SECRET_KEY,<br/>COOKIE_SECURE, SMTP y FRONTEND_URL https"]
+    end
+    DEV -->|"GitHub: JuanArenas2002/modulo_noticias (rama main)"| GH[("Repositorio remoto")]
+    UV -->|"HTTPS salida"| EXT["Entra ID, API Metri-K, SMTP"]

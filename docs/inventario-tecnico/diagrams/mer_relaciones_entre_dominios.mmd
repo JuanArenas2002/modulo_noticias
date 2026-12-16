@@ -1,0 +1,9 @@
+erDiagram
+    users ||--o{ news : "author_id"
+    users ||--o{ news_history : "actor_id"
+    permissions ||--o{ news_status_transitions : "required_permission (code)"
+    org_unit_types ||--o{ news_scopes : "scope_type_id"
+    org_unit_types |o--o{ user_role_assignments : "scope_type_id"
+    users ||--o{ user_role_assignments : "user_id"
+    news ||--o{ news_analytics_views : "news_id"
+    users |o--o{ privacy_consents : "user_id"

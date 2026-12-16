@@ -1,0 +1,148 @@
+erDiagram
+    user_statuses ||--o{ users : "estado"
+    account_types ||--o{ users : "tipo de cuenta"
+    users ||--o| password_credentials : "contraseña (1:1)"
+    users ||--o{ user_identities : "identidades"
+    identity_providers ||--o{ user_identities : "proveedor"
+    identity_providers ||--o{ auth_sessions : "método"
+    users ||--o{ auth_sessions : "sesiones"
+    user_identities |o--o{ auth_sessions : "identidad usada"
+    users ||--o{ user_tokens : "tokens de un solo uso"
+    roles ||--o{ role_permissions : "concede"
+    permissions ||--o{ role_permissions : "se concede"
+    users ||--o{ user_role_assignments : "roles asignados"
+    roles ||--o{ user_role_assignments : "rol"
+    users |o--o{ audit_logs : "actor (NULL = anónimo o sistema)"
+    user_statuses {
+        int id PK
+        varchar code UK
+        varchar name
+        boolean can_login
+    }
+    account_types {
+        int id PK
+        varchar code UK
+        varchar name
+    }
+    identity_providers {
+        int id PK
+        varchar code UK
+        varchar name
+        boolean is_enabled
+    }
+    users {
+        bigint id PK
+        varchar first_name
+        varchar last_name
+        varchar email
+        int status_id FK
+        int account_type_id FK
+        timestamptz email_verified_at
+        timestamptz last_login_at
+        timestamptz created_at
+        timestamptz updated_at
+        timestamptz deleted_at
+    }
+    user_identities {
+        bigint id PK
+        bigint user_id FK
+        int provider_id FK
+        varchar tenant_id
+        varchar subject
+        varchar email_at_link
+        bigint linked_by FK
+        timestamptz linked_at
+        timestamptz last_used_at
+    }
+    password_credentials {
+        bigint user_id PK, FK
+        varchar password_hash
+        timestamptz password_changed_at
+        int failed_attempts
+        timestamptz locked_until
+        boolean must_change
+    }
+    auth_sessions {
+        bigint id PK
+        bigint user_id FK
+        varchar token_hash UK
+        varchar previous_token_hash UK
+        varchar csrf_token_hash
+        int provider_id FK
+        bigint identity_id FK
+        varchar ip
+        varchar user_agent
+        timestamptz created_at
+        timestamptz last_seen_at
+        timestamptz idle_expires_at
+        timestamptz expires_at
+        timestamptz revoked_at
+        varchar revoked_reason
+    }
+    user_tokens {
+        bigint id PK
+        bigint user_id FK
+        varchar purpose
+        varchar token_hash UK
+        json context
+        bigint created_by FK
+        timestamptz created_at
+        timestamptz expires_at
+        timestamptz used_at
+    }
+    login_attempts {
+        bigint id PK
+        varchar email_hash
+        varchar ip
+        boolean success
+        timestamptz at
+    }
+    roles {
+        int id PK
+        varchar code UK
+        varchar name
+        text description
+        boolean is_active
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    permissions {
+        int id PK
+        varchar code UK
+        varchar name
+        text description
+        varchar module
+        varchar resource
+        varchar action
+        boolean is_active
+        timestamptz created_at
+    }
+    role_permissions {
+        int role_id PK, FK
+        int permission_id PK, FK
+        timestamptz granted_at
+    }
+    user_role_assignments {
+        bigint id PK
+        bigint user_id FK
+        int role_id FK
+        int scope_type_id FK
+        bigint scope_id
+        bigint assigned_by FK
+        timestamptz assigned_at
+        timestamptz revoked_at
+        bigint revoked_by FK
+        text revoke_reason
+    }
+    audit_logs {
+        bigint id PK
+        bigint actor_user_id FK
+        varchar event_type
+        varchar resource_type
+        varchar resource_id
+        varchar result
+        varchar ip
+        varchar user_agent
+        json context
+        timestamptz at
+    }
